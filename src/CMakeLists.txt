@@ -441,6 +441,11 @@ elseif( APPLE )
 	set( SYSTEM_SOURCES ${SYSTEM_SOURCES} ${PLAT_POSIX_SOURCES} ${PLAT_OSX_SOURCES} )
 
 	set_source_files_properties( posix/osx/zdoom.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources )
+
+	# FIXME: IMPORTANT: This doesn't work, how to copy to Resources folder?
+	# FIXME: IMPORTANT: Look for other directories to migrate
+	set_source_files_properties( posix/osx/container-migration.plist PROPERTIES MACOSX_PACKAGE_LOCATION Resources )
+
 	set_source_files_properties( common/platform/posix/osx/iwadpicker_cocoa.mm PROPERTIES COMPILE_FLAGS -fobjc-exceptions )
 else()
 	option (SYSTEMINSTALL "Set global progdir based on CMake Install Dir" OFF)
@@ -1510,11 +1515,13 @@ if( APPLE )
 		set( LINK_FRAMEWORKS "${LINK_FRAMEWORKS} -framework QuartzCore" )
 	endif()
 
+	message(STATUS "Here")
 	set_target_properties(zdoom PROPERTIES
 		LINK_FLAGS "${LINK_FRAMEWORKS}"
 		MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/posix/osx/zdoom-info.plist"
 		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.zdoom.UZDoom"
-		XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "" )
+		XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
+		XCODE_ATTRIBUTE_ENABLE_APP_SANDBOX "YES" )
 
 	# Update plist bundle version from gitinfo.h at build time
 	add_custom_command(TARGET zdoom POST_BUILD
@@ -1524,6 +1531,15 @@ if( APPLE )
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/posix/osx/UpdatePlistVersion.cmake"
 		COMMENT "Updating bundle version in Info.plist"
 	)
+
+	# install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/posix/osx/container-migration.plist
+	# DESTINATION share/applications
+	# PERMISSIONS WORLD_EXECUTE WORLD_READ GROUP_READ GROUP_EXECUTE OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+
+	# add_custom_command(TARGET zdoom POST_BUILD
+	# 	COMMAND /usr/bin/codesign
+	# 		"${CMAKE_CURRENT_SOURCE_DIR}/posix/osx/zdoom.entitlements"
+	# )
 
 	# Dymanic libraries like libvulkan.dylib or libMoltenVK.dylib will be loaded by dlopen()
 	# if placed in the directory with the main executable
